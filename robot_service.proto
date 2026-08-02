@@ -1,0 +1,22 @@
+// robot_service.proto
+syntax = "proto3";
+
+service RobotService {
+  rpc GetStatus (RobotRequest) returns (RobotStatus);
+  rpc StreamStatus (RobotRequest) returns (stream RobotStatus);  // 추가
+  
+}
+
+message RobotRequest {
+  string robot_id = 1;
+}
+
+message RobotStatus {
+  string name = 1;
+  float x = 2;
+  float y = 3;
+  int32 battery = 4;
+}
+
+
+//python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. robot_service.proto
