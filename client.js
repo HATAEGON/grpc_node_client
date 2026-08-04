@@ -16,13 +16,25 @@ const client = new grpcObject.RobotService(
   grpc.credentials.createInsecure()
 );
 
-client.GetStatus({ robot_id: 'robot1' }, (err, response) => {
-  if (err) {
-    console.error('에러:', err.message);
-    return;
-  }
-  console.log('받은 상태:', response);
-});
+const MAX_RETRIES = 3;
+const RETRY_DELAY_MS = 1000;
+
+function getStatusWithRetry(attempt = 1) {
+  client.GetStatus({ robot_id: 'robot1' }, (err, response) => {
+    if (err) {
+      if (attempt < MAX_RETRIES) {
+        console.error(`에러 (시도 ${attempt}/${MAX_RETRIES}):`, err.message, '- 재시도 중...');
+        setTimeout(() => getStatusWithRetry(attempt + 1), RETRY_DELAY_MS * attempt);
+        return;
+      }
+      console.error(`에러 (시도 ${attempt}/${MAX_RETRIES}):`, err.message, '- 재시도 포기');
+      return;
+    }
+    console.log('받은 상태:', response);
+  });
+}
+
+getStatusWithRetry();
 
 const call = client.StreamStatus({ robot_id: 'robot1' });
 
